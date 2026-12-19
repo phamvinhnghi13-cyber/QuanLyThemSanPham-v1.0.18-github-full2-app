@@ -1,0 +1,72 @@
+      - name: Chuẩn hóa tên App & gắn Icon Sen Tháp Mười
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'EOF'
+          import os, glob, re
+          from PIL import Image
+
+          # 1. Cập nhật tên app trong strings.xml
+          strings_path = "android/app/src/main/res/values/strings.xml"
+          if os.path.exists(strings_path):
+              with open(strings_path, "r", encoding="utf-8") as f:
+                  xml = f.read()
+              app_name_xml = "Quản Lý &amp; Thêm Sản Phẩm"
+              xml = re.sub(r'(<string name="app_name">).*?(</string>)', rf'\g<1>{app_name_xml}\g<2>', xml)
+              xml = re.sub(r'(<string name="title_activity_main">).*?(</string>)', rf'\g<1>{app_name_xml}\g<2>', xml)
+              with open(strings_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+
+          # 2. Tìm ảnh icon nguồn
+          src_icon = None
+          for cand in ("icons/ic_launcher_512.png", "icons/icon-512.png", "icons/icon-192.png"):
+              if os.path.exists(cand):
+                  src_icon = cand
+                  break
+          if not src_icon:
+              raise FileNotFoundError("Không tìm thấy file icon trong thư mục icons/")
+
+          res_root = "android/app/src/main/res"
+
+          # 3. Xóa toàn bộ adaptive icon XML (anydpi / xml ic_launcher) để Android dùng trực tiếp PNG
+          for pattern in ("mipmap-anydpi*", "mipmap-*/ic_launcher*.xml", "drawable-*/ic_launcher*.xml"):
+              for path in glob.glob(os.path.join(res_root, pattern)):
+                  if os.path.isdir(path):
+                      for root, dirs, files in os.walk(path, topdown=False):
+                          for fn in files:
+                              os.remove(os.path.join(root, fn))
+                          for dn in dirs:
+                              os.rmdir(os.path.join(root, dn))
+                      os.rmdir(path)
+                  else:
+                      os.remove(path)
+
+          # 4. Tạo nền vuông (tránh viền trong suốt bị One UI cắt/lệch) và ghi đè mọi mipmap-*dpi
+          src_img = Image.open(src_icon).convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, sz in sizes.items():
+              d = os.path.join(res_root, folder)
+              os.makedirs(d, exist_ok=True)
+              bg = Image.new("RGBA", (sz, sz), (18, 108, 148, 255))
+              resized = src_img.resize((sz, sz), Image.LANCZOS)
+              composed = Image.alpha_composite(bg, resized).convert("RGB")
+              for out_name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  composed.save(os.path.join(d, out_name), "PNG")
+
+          # 5. Đảm bảo AndroidManifest.xml dùng @mipmap/ic_launcher và @mipmap/ic_launcher_round
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  mxml = f.read()
+              mxml = re.sub(r'android:icon="[^"]+"', 'android:icon="@mipmap/ic_launcher"', mxml)
+              mxml = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@mipmap/ic_launcher_round"', mxml)
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(mxml)
+
+          print("Đã ghi đè icon thành công từ:", src_icon)
+          EOF
