@@ -1,0 +1,23 @@
+# Hệ điều hành & trình soạn thảo
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Bảo mật: tuyệt đối không đẩy file sao lưu hoặc key API lên GitHub
+backup-data.json
+*.env
+.env*
+secrets.json
+*.key
+*.pem
+
+# File nén & thư mục build tạm
+*.zip
+*.apk
+node_modules/
+dist/
+build/

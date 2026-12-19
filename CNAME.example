@@ -1,0 +1,5 @@
+# Hướng dẫn gắn tên miền phụ (Custom Domain) trên GitHub Pages:
+# 1. Đổi tên file này thành "CNAME" (bỏ đuôi .example).
+# 2. Xóa toàn bộ các dòng hướng dẫn này và chỉ giữ duy nhất 1 dòng tên miền, ví dụ:
+#    app.linhkienpinthapmuoi.io.vn
+# 3. Tạo bản ghi CNAME tại nhà cung cấp tên miền trỏ về <username>.github.io
